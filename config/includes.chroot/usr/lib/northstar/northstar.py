@@ -209,7 +209,7 @@ class Northstar(Gtk.Window):
         b.set_text(out)
     def add_maps(self):
         p=self.page("OFFLINE MAPS")
-        p.pack_start(Gtk.Label(label="MBTILES LOCAL MAP VIEWER",xalign=0),False,False,0)
+        p.pack_start(Gtk.Label(label="MBTILES LOCAL MAP VIEWER // RASTER MAPS",xalign=0),False,False,0)
         row=Gtk.Box(spacing=8); self.mapdb=Gtk.ComboBoxText()
         for f in sorted(RES.glob("maps/*.mbtiles")): self.mapdb.append_text(str(f))
         row.pack_start(self.mapdb,True,True,0)
@@ -217,23 +217,59 @@ class Northstar(Gtk.Window):
         self.lat=Gtk.Entry(); self.lat.set_placeholder_text("Latitude"); self.lat.set_text("35.49")
         self.zoom=Gtk.Entry(); self.zoom.set_placeholder_text("Zoom"); self.zoom.set_text("12")
         for w in (self.lon,self.lat,self.zoom): w.set_width_chars(9); row.pack_start(w,False,False,0)
-        row.pack_start(button("SHOW TILE",self.show_tile),False,False,0); p.pack_start(row,False,False,0)
+        row.pack_start(button("SHOW MAP",self.show_tile),False,False,0); p.pack_start(row,False,False,0)
+        nav=Gtk.Box(spacing=6)
+        nav.pack_start(button("◀ WEST",lambda *_:self.pan_map(-1,0)),False,False,0)
+        nav.pack_start(button("NORTH ▲",lambda *_:self.pan_map(0,-1)),False,False,0)
+        nav.pack_start(button("SOUTH ▼",lambda *_:self.pan_map(0,1)),False,False,0)
+        nav.pack_start(button("EAST ▶",lambda *_:self.pan_map(1,0)),False,False,0)
+        nav.pack_start(button("ZOOM +",lambda *_:self.change_zoom(1)),False,False,0)
+        nav.pack_start(button("ZOOM −",lambda *_:self.change_zoom(-1)),False,False,0)
+        p.pack_start(nav,False,False,0)
         self.map_image=Gtk.Image(); frame=Gtk.Frame(); frame.add(self.map_image); p.pack_start(frame,True,True,0)
-        self.map_info=Gtk.Label(label="Import a raster MBTiles database in RESOURCE BAY. No online map tiles are used.",xalign=0,wrap=True); p.pack_start(self.map_info,False,False,0)
+        self.map_info=Gtk.Label(label="Import raster MBTiles from USB. No online tiles are used.",xalign=0,wrap=True)
+        p.pack_start(self.map_info,False,False,0)
+    def change_zoom(self,delta):
+        try:
+            self.zoom.set_text(str(max(0,min(22,int(self.zoom.get_text())+delta))))
+            self.show_tile()
+        except Exception: self.map_info.set_text("Zoom must be an integer from 0 to 22.")
+    def pan_map(self,dx,dy):
+        try:
+            lon=float(self.lon.get_text()); lat=max(-85.0511,min(85.0511,float(self.lat.get_text())))
+            z=max(0,min(22,int(self.zoom.get_text()))); n=2**z
+            x=int((lon+180.0)/360.0*n)
+            y=int((1.0-math.asinh(math.tan(math.radians(lat)))/math.pi)/2.0*n)
+            x=(x+dx)%n; y=max(0,min(n-1,y+dy))
+            self.lon.set_text(str(x/n*360.0-180.0))
+            self.lat.set_text(str(math.degrees(math.atan(math.sinh(math.pi*(1.0-2.0*y/n))))))
+            self.show_tile()
+        except Exception as e: self.map_info.set_text("Navigation failed: "+str(e))
     def show_tile(self,*_):
         path=self.mapdb.get_active_text()
         if not path: self.map_info.set_text("No local MBTiles map found. Import one from USB."); return
         try:
-            lon=float(self.lon.get_text()); lat=float(self.lat.get_text()); z=max(0,min(22,int(self.zoom.get_text())))
-            lat=max(-85.0511,min(85.0511,lat)); n=2**z
-            x=int((lon+180)/360*n); y=int((1-math.asinh(math.tan(math.radians(lat)))/math.pi)/2*n)
-            c=sqlite3.connect(path)
-            row=c.execute("SELECT tile_data FROM tiles WHERE zoom_level=? AND tile_column=? AND tile_row=?",(z,x,n-1-y)).fetchone()
-            if not row: row=c.execute("SELECT tile_data FROM tiles WHERE zoom_level=? AND tile_column=? AND tile_row=?",(z,x,y)).fetchone()
-            c.close()
-            if not row: self.map_info.set_text("This MBTiles pack has no tile at this coordinate and zoom."); return
-            loader=GdkPixbuf.PixbufLoader(); loader.write(row[0]); loader.close(); self.map_image.set_from_pixbuf(loader.get_pixbuf())
-            self.map_info.set_text(f"LOCAL TILE • z{z} x{x} y{y} • {Path(path).name}")
+            lon=float(self.lon.get_text()); lat=max(-85.0511,min(85.0511,float(self.lat.get_text())))
+            z=max(0,min(22,int(self.zoom.get_text()))); n=2**z
+            cx=int((lon+180.0)/360.0*n)
+            cy=int((1.0-math.asinh(math.tan(math.radians(lat)))/math.pi)/2.0*n)
+            mosaic=GdkPixbuf.Pixbuf.new(GdkPixbuf.Colorspace.RGB,False,8,768,768); mosaic.fill(0x10140fff)
+            conn=sqlite3.connect("file:"+str(Path(path).resolve())+"?mode=ro",uri=True); count=0
+            for dy in range(-1,2):
+                sy=cy+dy
+                if sy<0 or sy>=n: continue
+                for dx in range(-1,2):
+                    sx=(cx+dx)%n
+                    row=conn.execute("SELECT tile_data FROM tiles WHERE zoom_level=? AND tile_column=? AND tile_row=?",(z,sx,n-1-sy)).fetchone()
+                    if row is None: row=conn.execute("SELECT tile_data FROM tiles WHERE zoom_level=? AND tile_column=? AND tile_row=?",(z,sx,sy)).fetchone()
+                    if row is None: continue
+                    loader=GdkPixbuf.PixbufLoader(); loader.write(row[0]); loader.close()
+                    tile=loader.get_pixbuf()
+                    if tile is None: continue
+                    tile=tile.scale_simple(256,256,GdkPixbuf.InterpType.BILINEAR)
+                    tile.copy_area(0,0,256,256,mosaic,(dx+1)*256,(dy+1)*256); count+=1
+            conn.close(); self.map_image.set_from_pixbuf(mosaic)
+            self.map_info.set_text("LOCAL RASTER MOSAIC // "+str(count)+"/9 tiles // zoom "+str(z)+" // "+Path(path).name)
         except Exception as e: self.map_info.set_text("Map read failed: "+str(e))
     def add_resources(self):
         p=self.page("RESOURCE BAY")
