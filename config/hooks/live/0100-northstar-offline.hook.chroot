@@ -50,6 +50,15 @@ RemainAfterExit=yes
 WantedBy=multi-user.target
 EOF
 systemctl enable northstar-radio-lock.service 2>/dev/null || true
+
+# Fail the image build early if the installer or branded desktop is incomplete.
+test -x /usr/bin/calamares
+test -f /etc/calamares/settings.conf
+test -f /etc/calamares/branding/debian/branding.desc
+test -f /usr/share/applications/northstar-installer.desktop
+test -x /usr/local/bin/northstar
+test -f /usr/lib/northstar/northstar.py
+
 install -d -m 0755 /etc/northstar
 cat > /etc/northstar/system.conf <<'EOF'
 SYSTEM_NAME=NORTHSTAR
