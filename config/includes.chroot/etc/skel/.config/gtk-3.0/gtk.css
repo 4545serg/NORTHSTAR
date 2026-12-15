@@ -1,0 +1,44 @@
+/* NORTHSTAR phosphor terminal theme */
+@define-color ns_bg #10140f;
+@define-color ns_panel #1a2118;
+@define-color ns_green #9bbc0f;
+@define-color ns_dim #64764a;
+@define-color ns_amber #d6a84b;
+@define-color ns_text #c5d6a0;
+
+* {
+  font-family: "DejaVu Sans Mono", monospace;
+  font-size: 10pt;
+}
+window, dialog, .background {
+  background-color: @ns_bg;
+  color: @ns_text;
+}
+button {
+  background-image: none;
+  background-color: @ns_panel;
+  color: @ns_green;
+  border: 1px solid @ns_dim;
+  border-radius: 2px;
+  padding: 6px 10px;
+}
+button:hover {
+  background-color: #263321;
+  border-color: @ns_green;
+}
+entry, textview, treeview, list {
+  background-color: #0b0e0a;
+  color: @ns_text;
+  caret-color: @ns_green;
+  border-color: @ns_dim;
+}
+headerbar, toolbar {
+  background-image: none;
+  background-color: #171d14;
+  color: @ns_green;
+  border-bottom: 1px solid @ns_dim;
+}
+selection {
+  background-color: #52652b;
+  color: #f0f5df;
+}
