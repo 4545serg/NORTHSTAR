@@ -18,12 +18,12 @@ flush ruleset
 table inet northstar_filter {
   chain input {
     type filter hook input priority 0; policy drop;
-    iifname lo accept
+    iifname "lo" accept
     ct state established,related accept
   }
   chain output {
     type filter hook output priority 0; policy drop;
-    oifname lo accept
+    oifname "lo" accept
   }
   chain forward {
     type filter hook forward priority 0; policy drop;

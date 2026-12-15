@@ -21,6 +21,7 @@ mousepad
 ristretto
 xfce4-terminal
 rfkill
+nftables
 udisks2
 gvfs
 gvfs-backends
