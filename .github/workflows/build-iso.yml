@@ -24,6 +24,11 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y live-build xorriso squashfs-tools
           lb --version
+      - name: Validate NORTHSTAR application syntax
+        run: |
+          python3 -m py_compile config/includes.chroot/usr/lib/northstar/northstar.py
+          bash -n scripts/build-iso.sh
+          sh -n auto/config
       - name: Build live ISO
         run: sudo bash ./scripts/build-iso.sh
       - name: Upload ISO and checksums

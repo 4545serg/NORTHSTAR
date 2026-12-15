@@ -8,8 +8,8 @@ lb config noauto \
   --debian-installer false \
   --archive-areas "main contrib non-free non-free-firmware" \
   --security true \
-  --security-mirror-security "https://security.debian.org/debian-security" \
-  --security-mirror-security-suite "trixie-security" \
+  --mirror-chroot-security "https://security.debian.org/debian-security/" \
+  --mirror-binary-security "https://security.debian.org/debian-security/" \
   --bootappend-live "boot=live components quiet splash username=northstar hostname=northstar" \
   --iso-application "NORTHSTAR OS" \
   --iso-volume "NORTHSTAR_OS" \

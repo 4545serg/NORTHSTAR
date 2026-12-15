@@ -235,11 +235,22 @@ class Northstar(Gtk.Window):
                         raw=z.read(str(rel))
                         if hashlib.sha256(raw).hexdigest().lower()!=entry["sha256"].lower(): raise ValueError("SHA-256 mismatch: "+str(rel))
                         target=stage/rel; target.parent.mkdir(parents=True,exist_ok=True); target.write_bytes(raw)
-                    dest=RES/category; dest.mkdir(parents=True,exist_ok=True)
                     for entry in entries:
-                        rel=Path(entry["path"]); target=stage/rel; final=dest/rel.name
+                        rel=Path(entry["path"]); target=stage/rel
+                        suffix=target.suffix.lower()
+                        if category=="models" and suffix==".gguf":
+                            dest=MODELS
+                        elif category=="maps" and suffix==".mbtiles":
+                            dest=RES/"maps"
+                        elif category in ("knowledge","documents") or suffix in (".txt",".md",".pdf",".csv",".rst",".log"):
+                            dest=DOCS
+                        else:
+                            dest=RES/category
+                        dest.mkdir(parents=True,exist_ok=True)
+                        final=dest/rel.name
+                        if final.exists(): raise ValueError("Import would overwrite existing resource: "+final.name)
                         shutil.copy2(target,final)
-                        if final.suffix.lower() in (".txt",".md",".pdf",".csv"): add_document(final)
+                        if final.suffix.lower() in (".txt",".md",".pdf",".csv",".rst",".log"): add_document(final)
             self.msg(f"Verified and imported {len(entries)} file(s) from {archive.name}")
             self.refresh_resources()
         except Exception as e: self.msg("IMPORT REJECTED: "+str(e))
