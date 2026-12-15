@@ -273,35 +273,96 @@ class Northstar(Gtk.Window):
         except Exception as e: self.map_info.set_text("Map read failed: "+str(e))
     def add_resources(self):
         p=self.page("RESOURCE BAY")
-        p.pack_start(Gtk.Label(label="USB RESOURCE IMPORT  //  LOCAL FILES ONLY",xalign=0),False,False,0)
-        row=Gtk.Box(spacing=8); row.pack_start(button("IMPORT RESOURCE BUNDLE (.nsr.zip)",self.import_bundle),False,False,0); row.pack_start(button("IMPORT FILES / FOLDER",self.import_files),False,False,0); p.pack_start(row,False,False,0)
-        self.resource_list=Gtk.TextView(); self.resource_list.set_editable(False); sw=Gtk.ScrolledWindow(); sw.add(self.resource_list); p.pack_start(sw,True,True,0)
-        p.pack_start(Gtk.Label(label="Bundle format: manifest.json with schema=1, category, and files[] entries containing path + sha256. Archives are path-traversal checked and checksummed before activation.",xalign=0,wrap=True),False,False,0)
+        p.pack_start(Gtk.Label(label="USB RESOURCE IMPORT / EXPORT // LOCAL FILES ONLY",xalign=0),False,False,0)
+        row=Gtk.Box(spacing=8)
+        row.pack_start(button("IMPORT RESOURCE BUNDLE (.nsr.zip)",self.import_bundle),False,False,0)
+        row.pack_start(button("IMPORT FILES",self.import_files),False,False,0)
+        row.pack_start(button("IMPORT FOLDER",self.import_folder),False,False,0)
+        row.pack_start(button("EXPORT BUNDLE",self.export_resources),False,False,0)
+        p.pack_start(row,False,False,0)
+        self.resource_list=Gtk.TextView(); self.resource_list.set_editable(False)
+        sw=Gtk.ScrolledWindow(); sw.add(self.resource_list); p.pack_start(sw,True,True,0)
+        p.pack_start(Gtk.Label(label="Bundles use manifest.json and SHA-256 checksums. Imported data is never executed.",xalign=0,wrap=True),False,False,0)
         self.refresh_resources()
     def refresh_resources(self):
         lines=[]
         for f in RES.rglob("*"):
-            if f.is_file(): lines.append(f"{f.relative_to(RES)}  ({f.stat().st_size:,} bytes)")
-        lines += [f"MODEL  {f.name}" for f in MODELS.glob("*.gguf")]
+            if f.is_file(): lines.append(str(f.relative_to(RES))+"  ("+format(f.stat().st_size,",")+" bytes)")
+        lines += ["MODEL  "+f.name for f in MODELS.glob("*.gguf")]
         self.resource_list.get_buffer().set_text("\n".join(lines) or "No imported resources yet.")
         self.model.remove_all()
         for f in sorted(MODELS.glob("*.gguf")): self.model.append_text(str(f))
-        if self.model.get_model() and len(list(MODELS.glob("*.gguf"))): self.model.set_active(0)
+        if len(list(MODELS.glob("*.gguf"))): self.model.set_active(0)
         self.mapdb.remove_all()
         for f in sorted(RES.glob("maps/*.mbtiles")): self.mapdb.append_text(str(f))
-        if self.mapdb.get_model() and len(list(RES.glob("maps/*.mbtiles"))): self.mapdb.set_active(0)
+        if len(list(RES.glob("maps/*.mbtiles"))): self.mapdb.set_active(0)
+    def import_one(self,source):
+        src=Path(source)
+        if src.is_symlink() or not src.is_file(): return False,"not a regular file"
+        ext=src.suffix.lower()
+        if ext==".gguf": dest=MODELS/src.name
+        elif ext==".mbtiles": dest=RES/"maps"/src.name
+        elif ext==".zim": dest=RES/"knowledge"/src.name
+        elif ext in (".txt",".md",".pdf",".csv",".rst",".log"): dest=DOCS/src.name
+        else: return False,"unsupported file type"
+        if dest.exists(): return False,"already exists"
+        dest.parent.mkdir(parents=True,exist_ok=True); shutil.copy2(src,dest)
+        if dest.suffix.lower() in (".txt",".md",".pdf",".csv",".rst",".log"): add_document(dest)
+        return True,str(dest)
+    def show_import_errors(self,errors):
+        dialog=Gtk.MessageDialog(transient_for=self,flags=0,message_type=Gtk.MessageType.INFO,buttons=Gtk.ButtonsType.OK,text="Some files were skipped")
+        dialog.format_secondary_text("\n".join(errors[:25])); dialog.run(); dialog.destroy()
     def import_files(self,*_):
         dlg=Gtk.FileChooserDialog(title="Import local resource files",parent=self,action=Gtk.FileChooserAction.OPEN)
         dlg.set_select_multiple(True); dlg.add_buttons("Cancel",Gtk.ResponseType.CANCEL,"Import",Gtk.ResponseType.OK)
         if dlg.run()==Gtk.ResponseType.OK:
-            count=0
+            count=0; errors=[]
             for src in dlg.get_filenames():
-                f=Path(src); dest=MODELS/f.name if f.suffix.lower()==".gguf" else RES/("maps" if f.suffix.lower()==".mbtiles" else "knowledge" if f.suffix.lower()==".zim" else "documents")/f.name
-                dest.parent.mkdir(parents=True,exist_ok=True); shutil.copy2(f,dest)
-                if dest.suffix.lower() in (".txt",".md",".pdf",".csv"): add_document(dest)
-                count+=1
-            self.msg(f"RESOURCE BAY: imported {count} file(s)"); self.refresh_resources()
+                ok,detail=self.import_one(src)
+                if ok: count+=1
+                elif detail!="unsupported file type": errors.append(Path(src).name+": "+detail)
+            self.msg("RESOURCE BAY: imported "+str(count)+"; skipped "+str(len(errors)))
+            if errors: self.show_import_errors(errors)
+            self.refresh_resources()
         dlg.destroy()
+    def import_folder(self,*_):
+        dlg=Gtk.FileChooserDialog(title="Import folder from USB",parent=self,action=Gtk.FileChooserAction.SELECT_FOLDER)
+        dlg.add_buttons("Cancel",Gtk.ResponseType.CANCEL,"Import folder",Gtk.ResponseType.OK)
+        if dlg.run()==Gtk.ResponseType.OK:
+            root=Path(dlg.get_filename()); count=0; errors=[]
+            for current,dirs,files in os.walk(root,followlinks=False):
+                dirs[:]=[name for name in dirs if not (Path(current)/name).is_symlink()]
+                for name in files:
+                    ok,detail=self.import_one(Path(current)/name)
+                    if ok: count+=1
+                    elif detail!="unsupported file type": errors.append(name+": "+detail)
+            self.msg("RESOURCE BAY: imported "+str(count)+"; skipped "+str(len(errors)))
+            if errors: self.show_import_errors(errors)
+            self.refresh_resources()
+        dlg.destroy()
+    def export_resources(self,*_):
+        dlg=Gtk.FileChooserDialog(title="Export NORTHSTAR resource bundle",parent=self,action=Gtk.FileChooserAction.SAVE)
+        dlg.set_current_name("northstar-resources.nsr.zip")
+        dlg.add_buttons("Cancel",Gtk.ResponseType.CANCEL,"Export",Gtk.ResponseType.ACCEPT)
+        if dlg.run()!=Gtk.ResponseType.ACCEPT: dlg.destroy(); return
+        output=Path(dlg.get_filename()); dlg.destroy()
+        if output.suffix.lower()!=".zip": output=output.with_suffix(".nsr.zip")
+        try:
+            entries=[]
+            with zipfile.ZipFile(output,"w",compression=zipfile.ZIP_STORED,allowZip64=True) as archive:
+                sources=[]
+                sources.extend(("models/"+f.name,f) for f in MODELS.glob("*.gguf") if f.is_file() and not f.is_symlink())
+                sources.extend(("resources/"+str(f.relative_to(RES)),f) for f in RES.rglob("*") if f.is_file() and not f.is_symlink())
+                sources.extend(("documents/"+str(f.relative_to(DOCS)),f) for f in DOCS.rglob("*") if f.is_file() and not f.is_symlink())
+                for arc,source in sources:
+                    digest=hashlib.sha256()
+                    with source.open("rb") as stream:
+                        for chunk in iter(lambda:stream.read(1024*1024),b""): digest.update(chunk)
+                    archive.write(source,arc)
+                    entries.append({"path":arc,"sha256":digest.hexdigest()})
+                archive.writestr("manifest.json",json.dumps({"schema":1,"category":"other","files":entries},indent=2))
+            self.msg("RESOURCE BAY: exported "+str(len(entries))+" files to "+output.name)
+        except Exception as e: self.msg("EXPORT FAILED: "+str(e))
     def import_bundle(self,*_):
         dlg=Gtk.FileChooserDialog(title="Select NORTHSTAR bundle",parent=self,action=Gtk.FileChooserAction.OPEN)
         dlg.add_filter(self.zip_filter()); dlg.add_buttons("Cancel",Gtk.ResponseType.CANCEL,"Verify and import",Gtk.ResponseType.OK)
@@ -310,7 +371,9 @@ class Northstar(Gtk.Window):
         try:
             with zipfile.ZipFile(archive) as z:
                 names=z.namelist()
+                if len(names)!=len(set(names)): raise ValueError("Duplicate ZIP member names are not allowed")
                 if "manifest.json" not in names: raise ValueError("manifest.json missing")
+                if z.getinfo("manifest.json").file_size>1024*1024: raise ValueError("Manifest exceeds 1 MiB")
                 manifest=json.loads(z.read("manifest.json"))
                 if manifest.get("schema")!=1: raise ValueError("Unsupported bundle schema")
                 category=manifest.get("category","documents")
@@ -335,7 +398,7 @@ class Northstar(Gtk.Window):
                                 if not chunk: break
                                 digest.update(chunk); dst.write(chunk)
                         if digest.hexdigest().lower()!=entry["sha256"].lower(): raise ValueError("SHA-256 mismatch: "+str(rel))
-                    planned=[]
+                    planned=[]; destinations=set()
                     for entry in entries:
                         rel=Path(entry["path"]); target=stage/rel
                         suffix=target.suffix.lower()
@@ -351,6 +414,9 @@ class Northstar(Gtk.Window):
                             dest=RES/category
                         dest.mkdir(parents=True,exist_ok=True)
                         final=dest/rel.name
+                        key=str(final.resolve())
+                        if key in destinations: raise ValueError("Multiple entries target the same destination: "+final.name)
+                        destinations.add(key)
                         if final.exists(): raise ValueError("Import would overwrite existing resource: "+final.name)
                         planned.append((target,final))
                     for target,final in planned:
