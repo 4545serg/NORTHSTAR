@@ -2,26 +2,30 @@
 
 **Offline-first field workstation for x86-64 PCs.**
 
-NORTHSTAR is a custom Debian 13 live OS with a retro-industrial terminal interface and local-first tools. Models, maps, documents and other resources are added from USB. No cloud account or online service is required for the intended runtime.
+NORTHSTAR is an original Debian 13-based live operating system with a retro-industrial field-console interface. It is designed to run without Wi-Fi or internet access. Local AI, maps and knowledge are brought in on removable storage.
 
-## Included application components
-- NORTHSTAR Field Console: overview, local AI, knowledge, maps and Resource Bay.
-- Local document library using SQLite full-text search; supports TXT, Markdown, CSV and PDF.
-- USB file import and verified .nsr.zip resource bundles.
-- Local GGUF model selector and llama.cpp server integration on loopback (requires a compatible llama-server executable and model).
-- Raster MBTiles coordinate tile viewer (requires imported MBTiles).
-- Calamares graphical installer package with NORTHSTAR branding/configuration (not yet validated).
+## Included in the current development image
+- XFCE desktop with NORTHSTAR dark phosphor/industrial theme.
+- NORTHSTAR Field Console: Local AI, Knowledge Library, Offline Maps and Resource Bay.
+- CPU-only `llama-server` built from a pinned llama.cpp source revision during the image build; import a compatible GGUF model from USB.
+- SQLite full-text indexing for TXT, Markdown, CSV, PDF and local ZIM encyclopedia reader via Kiwix.
+- Local raster MBTiles viewer; map packs must be imported from USB.
+- SHA-256 verified `.nsr.zip` bundles with safe extraction checks.
+- Calamares graphical installer with NORTHSTAR branding.
+- Network services masked, wireless radios blocked at startup, and nftables configured to deny all non-loopback traffic.
 
-## Build
-On Debian 13 amd64 with root privileges and internet access for package retrieval:
+## Build the ISO
+On an amd64 Debian/Ubuntu build host with internet access:
 
     sudo apt update
-    sudo apt install -y live-build
+    sudo apt install -y live-build xorriso squashfs-tools cmake build-essential git
     sudo bash ./scripts/build-iso.sh
 
-The ISO and checksum are written to dist/. GitHub Actions also builds an artifact. Build-time internet access is required; the target runtime is intended to work offline.
+The build downloads Debian packages and the pinned llama.cpp source. The resulting OS is intended to run offline. The ISO and SHA256SUMS are written to `dist/`. GitHub Actions also builds and publishes a downloadable workflow artifact.
 
-## Important status
-This is an active development build, not a finished, verified release. The first CI run exposed an obsolete Debian security suite URL; the repository now configures the Trixie security suite correctly. The next CI build must pass before an ISO can be offered. The installer, AI runtime and maps still require end-to-end validation and local resource data.
+## Important
+This is a development image, not yet a validated release. It has not yet been booted and installed in a VM. The first install test should be done in a disposable virtual machine, not on a computer containing important data. Calamares can erase the selected disk.
 
-See docs/STATUS.md, docs/ARCHITECTURE.md and docs/RESOURCE_FORMAT.md.
+No model, encyclopedia archive or map database is bundled: these resources are large and must be supplied locally. The CPU AI runtime is included, but response speed depends heavily on the computer and model size.
+
+See `docs/STATUS.md`, `docs/ARCHITECTURE.md` and `docs/RESOURCE_FORMAT.md`.

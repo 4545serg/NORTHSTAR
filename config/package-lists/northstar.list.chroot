@@ -10,6 +10,8 @@ keyboard-configuration
 console-setup
 dbus-x11
 polkitd
+pkexec
+mate-polkit
 xfce4
 xfce4-goodies
 lightdm
@@ -23,7 +25,6 @@ udisks2
 gvfs
 gvfs-backends
 gvfs-fuse
-policykit-1
 fonts-dejavu-core
 fonts-liberation
 fonts-noto-core
@@ -51,6 +52,7 @@ firmware-atheros
 firmware-brcm80211
 firmware-amd-graphics
 intel-microcode
+amd64-microcode
 firmware-linux-nonfree
 firmware-misc-nonfree
 # NORTHSTAR application runtime
