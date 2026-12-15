@@ -25,7 +25,7 @@ jobs:
           sudo apt-get install -y live-build xorriso squashfs-tools
           lb --version
       - name: Build live ISO
-        run: sudo ./scripts/build-iso.sh
+        run: sudo bash ./scripts/build-iso.sh
       - name: Upload ISO and checksums
         uses: actions/upload-artifact@v4
         with:

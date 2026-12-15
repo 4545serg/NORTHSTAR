@@ -19,7 +19,7 @@ On a Debian 13 amd64 host with root privileges and internet access for build dep
     sudo apt install -y live-build
     git clone https://github.com/4545serg/NORTHSTAR.git
     cd NORTHSTAR
-    sudo ./scripts/build-iso.sh
+    sudo bash ./scripts/build-iso.sh
 
 The resulting ISO is written to dist/. The build host needs internet to obtain Debian packages; the resulting NORTHSTAR environment is designed to run offline. The ISO build is not proof of successful hardware boot or installation. Test in a VM with networking disconnected.
 
