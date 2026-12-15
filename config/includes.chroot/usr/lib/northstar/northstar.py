@@ -402,16 +402,17 @@ class Northstar(Gtk.Window):
                     for entry in entries:
                         rel=Path(entry["path"]); target=stage/rel
                         suffix=target.suffix.lower()
-                        if category=="models" and suffix==".gguf":
+                        prefix=rel.parts[0].lower() if rel.parts else ""
+                        if (category=="models" or prefix=="models") and suffix==".gguf":
                             dest=MODELS
-                        elif category=="maps" and suffix==".mbtiles":
+                        elif (category=="maps" or prefix=="maps" or prefix=="resources" and len(rel.parts)>1 and rel.parts[1]=="maps") and suffix==".mbtiles":
                             dest=RES/"maps"
                         elif suffix==".zim":
                             dest=RES/"knowledge"
-                        elif category in ("knowledge","documents") or suffix in (".txt",".md",".pdf",".csv",".rst",".log"):
+                        elif category in ("knowledge","documents") or prefix=="documents" or suffix in (".txt",".md",".pdf",".csv",".rst",".log"):
                             dest=DOCS
                         else:
-                            dest=RES/category
+                            dest=RES/"other"
                         dest.mkdir(parents=True,exist_ok=True)
                         final=dest/rel.name
                         key=str(final.resolve())
