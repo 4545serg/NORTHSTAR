@@ -3,32 +3,33 @@
 Last updated: 2026-12-15
 
 ## Verified facts
-- Debian 13 amd64 live-build source is present.
-- First CI attempt failed because live-build generated the obsolete Debian security suite path trixie/updates (HTTP 404).
-- A corrected trixie-security suite configuration has been committed. The follow-up build is pending.
-- No ISO has yet been produced or boot-tested.
+- Debian 13 amd64 live-build source and GitHub Actions pipeline are present.
+- Earlier CI failures exposed two independent build-host issues: obsolete security-suite configuration and Ubuntu runner defaults overriding NORTHSTAR's Debian target.
+- Security archive is now explicitly configured as Debian `trixie-security`; live-build is instructed to ignore runner-level defaults.
+- No ISO has yet been successfully produced or boot-tested.
 
 ## Implemented in source (not yet end-to-end validated)
-- Debian live-build configuration and CI.
-- Retro-industrial desktop theme and wallpaper.
-- NORTHSTAR Field Console with overview, local AI, knowledge, maps and Resource Bay tabs.
+- Debian 13 live-build configuration and CI syntax checks.
+- XFCE desktop, retro-industrial NORTHSTAR theme and wallpaper.
+- NORTHSTAR Field Console: overview, local AI, knowledge, offline maps and Resource Bay.
 - SQLite FTS local document indexing/search for TXT, Markdown, CSV and PDF.
-- USB file import and SHA-256 verified .nsr.zip bundle import.
-- GGUF model selection and local llama.cpp server integration on loopback; requires a compatible llama-server binary and model.
-- Raster MBTiles coordinate tile lookup/viewer; requires imported MBTiles.
-- Calamares package inclusion and Debian settings-package branding override.
+- Kiwix desktop reader package for locally imported ZIM encyclopedias.
+- USB file import and SHA-256 verified .nsr.zip bundles; streaming extraction, duplicate/path/symlink checks, 100 GiB cap and overwrite prevention.
+- GGUF model selection and loopback llama.cpp server integration; requires an installed compatible `llama-server` binary and imported model.
+- Raster MBTiles coordinate tile lookup; requires imported map data.
+- Calamares package inclusion and NORTHSTAR branding override.
 
 ## Still required
-- Successful ISO build.
-- Verify Calamares branding, disk partition workflow, install and reboot in a disposable VM.
-- Verify live desktop boot with network adapter disconnected.
-- Package or provide a reproducible offline installation method for llama.cpp.
-- AI model import and real inference test on supported hardware.
-- Test map packs, document bundles and resource integrity failure cases.
-- Add richer map pan/zoom, vector MBTiles support, and more resource categories.
+- Successful ISO build and artifact.
+- Verify Calamares branding, partition workflow, install and reboot in a disposable VM.
+- Verify live desktop boot with networking disconnected and ensure network services remain masked after install.
+- Bundle a compatible llama.cpp runtime or provide a reproducible offline runtime installer, then test real local inference.
+- Test actual ZIM, MBTiles and document datasets; verify import and corruption handling.
+- Expand map navigation, routing, GPS integration and resource backup/restore.
 
 ## Safety and capability limits
-- This is not yet a finished or released OS.
-- No AI model, map database or encyclopedia is bundled; these are large, hardware/data dependent resources.
-- Calamares can erase selected disks. Do not test on a computer containing important data.
-- Network manager masking is a software configuration, not a physical radio kill switch.
+- NORTHSTAR is not yet a finished or released OS.
+- No AI model, map database or encyclopedia content is bundled; these are large resources imported locally.
+- Kiwix can read local ZIM archives; no ZIM content is included by default.
+- Calamares can erase selected disks. Test only in a disposable VM until the install workflow is verified.
+- Network-manager masking is software-level, not a physical radio kill switch.

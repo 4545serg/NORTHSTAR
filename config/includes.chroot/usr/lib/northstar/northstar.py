@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-import os, sys, json, sqlite3, hashlib, zipfile, shutil, tempfile, subprocess, urllib.request, urllib.error, math, csv
+import os, sys, json, sqlite3, hashlib, zipfile, shutil, tempfile, subprocess, urllib.request, urllib.error, math, csv, stat
 from pathlib import Path
 import gi
 gi.require_version("Gtk", "3.0")
@@ -134,7 +134,8 @@ class Northstar(Gtk.Window):
         row.pack_start(button("INDEX FOLDER",self.index_folder),False,False,0); p.pack_start(row,False,False,0)
         self.results=Gtk.TextView(); self.results.set_editable(False); self.results.set_wrap_mode(Gtk.WrapMode.WORD_CHAR)
         sw=Gtk.ScrolledWindow(); sw.add(self.results); p.pack_start(sw,True,True,0)
-        p.pack_start(Gtk.Label(label="Supported sources: TXT, Markdown, CSV and PDF. Files are indexed locally with SQLite full-text search.",xalign=0,wrap=True),False,False,0)
+        p.pack_start(button("OPEN OFFLINE ZIM ENCYCLOPEDIA",self.open_zim),False,False,0)
+        p.pack_start(Gtk.Label(label="Supported indexed sources: TXT, Markdown, CSV and PDF. ZIM encyclopedias open in the bundled Kiwix reader. All content stays local.",xalign=0,wrap=True),False,False,0)
     def index_folder(self,*_):
         dlg=Gtk.FileChooserDialog(title="Choose folder to index",parent=self,action=Gtk.FileChooserAction.SELECT_FOLDER)
         dlg.add_buttons("Cancel",Gtk.ResponseType.CANCEL,"Index",Gtk.ResponseType.OK)
@@ -143,6 +144,15 @@ class Northstar(Gtk.Window):
             for f in root.rglob("*"):
                 if f.is_file() and add_document(f): count+=1
             self.msg(f"KNOWLEDGE: indexed {count} files")
+        dlg.destroy()
+    def open_zim(self,*_):
+        dlg=Gtk.FileChooserDialog(title="Open offline encyclopedia",parent=self,action=Gtk.FileChooserAction.OPEN)
+        f=Gtk.FileFilter(); f.set_name("Kiwix ZIM archives"); f.add_pattern("*.zim"); dlg.add_filter(f)
+        dlg.add_buttons("Cancel",Gtk.ResponseType.CANCEL,"Open",Gtk.ResponseType.OK)
+        if dlg.run()==Gtk.ResponseType.OK:
+            path=dlg.get_filename()
+            try: subprocess.Popen(["kiwix",path],start_new_session=True)
+            except Exception as e: self.msg("Kiwix could not open archive: "+str(e))
         dlg.destroy()
     def search_docs(self,*_):
         q=self.search.get_text().strip()
@@ -206,7 +216,7 @@ class Northstar(Gtk.Window):
         if dlg.run()==Gtk.ResponseType.OK:
             count=0
             for src in dlg.get_filenames():
-                f=Path(src); dest=MODELS/f.name if f.suffix.lower()==".gguf" else RES/("maps" if f.suffix.lower()==".mbtiles" else "documents")/f.name
+                f=Path(src); dest=MODELS/f.name if f.suffix.lower()==".gguf" else RES/("maps" if f.suffix.lower()==".mbtiles" else "knowledge" if f.suffix.lower()==".zim" else "documents")/f.name
                 dest.parent.mkdir(parents=True,exist_ok=True); shutil.copy2(f,dest)
                 if dest.suffix.lower() in (".txt",".md",".pdf",".csv"): add_document(dest)
                 count+=1
@@ -229,12 +239,23 @@ class Northstar(Gtk.Window):
                 if not entries: raise ValueError("Bundle contains no file entries")
                 with tempfile.TemporaryDirectory(dir=DATA) as td:
                     stage=Path(td)
+                    seen=set(); total=0
                     for entry in entries:
                         rel=Path(entry["path"])
-                        if rel.is_absolute() or ".." in rel.parts or str(rel) not in names: raise ValueError("Unsafe or missing archive path")
-                        raw=z.read(str(rel))
-                        if hashlib.sha256(raw).hexdigest().lower()!=entry["sha256"].lower(): raise ValueError("SHA-256 mismatch: "+str(rel))
-                        target=stage/rel; target.parent.mkdir(parents=True,exist_ok=True); target.write_bytes(raw)
+                        if rel.is_absolute() or ".." in rel.parts or str(rel) not in names or str(rel) in seen: raise ValueError("Unsafe, duplicate or missing archive path")
+                        seen.add(str(rel))
+                        info=z.getinfo(str(rel)); total+=info.file_size
+                        if stat.S_ISLNK(info.external_attr >> 16): raise ValueError("Symbolic links are not allowed in resource bundles")
+                        if total > 100*1024*1024*1024: raise ValueError("Bundle exceeds 100 GiB safety limit")
+                        target=stage/rel; target.parent.mkdir(parents=True,exist_ok=True)
+                        digest=hashlib.sha256()
+                        with z.open(info) as src, target.open("wb") as dst:
+                            while True:
+                                chunk=src.read(1024*1024)
+                                if not chunk: break
+                                digest.update(chunk); dst.write(chunk)
+                        if digest.hexdigest().lower()!=entry["sha256"].lower(): raise ValueError("SHA-256 mismatch: "+str(rel))
+                    planned=[]
                     for entry in entries:
                         rel=Path(entry["path"]); target=stage/rel
                         suffix=target.suffix.lower()
@@ -242,6 +263,8 @@ class Northstar(Gtk.Window):
                             dest=MODELS
                         elif category=="maps" and suffix==".mbtiles":
                             dest=RES/"maps"
+                        elif suffix==".zim":
+                            dest=RES/"knowledge"
                         elif category in ("knowledge","documents") or suffix in (".txt",".md",".pdf",".csv",".rst",".log"):
                             dest=DOCS
                         else:
@@ -249,6 +272,8 @@ class Northstar(Gtk.Window):
                         dest.mkdir(parents=True,exist_ok=True)
                         final=dest/rel.name
                         if final.exists(): raise ValueError("Import would overwrite existing resource: "+final.name)
+                        planned.append((target,final))
+                    for target,final in planned:
                         shutil.copy2(target,final)
                         if final.suffix.lower() in (".txt",".md",".pdf",".csv",".rst",".log"): add_document(final)
             self.msg(f"Verified and imported {len(entries)} file(s) from {archive.name}")

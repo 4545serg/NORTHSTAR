@@ -59,3 +59,6 @@ poppler-utils
 # Graphical live installer and Debian live configuration
 calamares
 calamares-settings-debian
+
+# Offline encyclopedia reader for local ZIM archives
+kiwix
