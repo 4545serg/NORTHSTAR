@@ -1,0 +1,15 @@
+*.iso
+*.iso.md5
+*.iso.sha256
+*.img
+*.img.*
+*.log
+*.build
+.chroot/
+.binary/
+.cache/
+config/binary
+config/chroot
+config/bootstrap
+config/source
+dist/
