@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=NORTHSTAR Field Console
+Comment=Offline field workstation
+Exec=/usr/local/bin/northstar
+Terminal=false
+X-GNOME-Autostart-enabled=true

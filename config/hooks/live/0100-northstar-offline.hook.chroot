@@ -7,9 +7,13 @@ set -eu
 systemctl mask NetworkManager.service NetworkManager-wait-online.service 2>/dev/null || true
 systemctl mask wpa_supplicant.service wpa_supplicant@.service 2>/dev/null || true
 systemctl mask systemd-networkd.service systemd-networkd-wait-online.service 2>/dev/null || true
+systemctl mask iwd.service dhcpcd.service networking.service 2>/dev/null || true
+systemctl mask apt-daily.timer apt-daily-upgrade.timer apt-daily.service apt-daily-upgrade.service 2>/dev/null || true
 systemctl disable bluetooth.service 2>/dev/null || true
 
 rm -f /etc/xdg/autostart/nm-applet.desktop
+rm -f /etc/xdg/autostart/calamares-desktop-icon.desktop
+rm -f /usr/share/applications/calamares-install-debian.desktop
 
 # Enforce a genuinely disconnected runtime while preserving localhost for local AI.
 cat > /etc/nftables.conf <<'NFT'
