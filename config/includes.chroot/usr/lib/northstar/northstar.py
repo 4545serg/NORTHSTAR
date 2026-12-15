@@ -88,7 +88,7 @@ class Northstar(Gtk.Window):
         row=Gtk.Box(spacing=8); p.pack_start(row,False,False,0)
         self.model=Gtk.ComboBoxText()
         for f in sorted(MODELS.glob("*.gguf")): self.model.append_text(str(f))
-        if self.model.get_model() and len(MODELS.glob("*.gguf")): self.model.set_active(0)
+        if self.model.get_model() and len(list(MODELS.glob("*.gguf"))): self.model.set_active(0)
         row.pack_start(self.model,True,True,0)
         row.pack_start(button("START MODEL",self.start_model),False,False,0)
         row.pack_start(button("STOP",self.stop_model),False,False,0)

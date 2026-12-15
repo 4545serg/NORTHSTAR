@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Install NORTHSTAR OS
+Comment=Install NORTHSTAR OS to this computer
+Exec=pkexec calamares
+Icon=system-software-install
+Terminal=false
+Categories=System;

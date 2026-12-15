@@ -1,0 +1,10 @@
+---
+componentName: NORTHSTAR OS
+welcomeStyle: classic
+welcomeText: "<h1>NORTHSTAR OS</h1><p>Offline field system. Your computer, your data, your resources.</p>"
+productName: NORTHSTAR OS
+shortProductName: NORTHSTAR
+version: "0.1-dev"
+shortVersion: "0.1"
+productUrl: "https://github.com/4545serg/NORTHSTAR"
+productLogo: "northstar.svg"
