@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
+  <defs>
+    <pattern id="grid" width="48" height="48" patternUnits="userSpaceOnUse">
+      <path d="M48 0H0V48" fill="none" stroke="#263322" stroke-width="1"/>
+      <circle cx="0" cy="0" r="2" fill="#536c37"/>
+    </pattern>
+    <radialGradient id="shade"><stop stop-color="#1c2818"/><stop offset="1" stop-color="#090d09"/></radialGradient>
+  </defs>
+  <rect width="1920" height="1080" fill="url(#shade)"/>
+  <rect width="1920" height="1080" fill="url(#grid)" opacity=".55"/>
+  <g fill="none" stroke="#789447" opacity=".22">
+    <circle cx="960" cy="470" r="300" stroke-width="2"/>
+    <circle cx="960" cy="470" r="270" stroke-dasharray="5 12"/>
+    <path d="M960 115V825M605 470H1315M709 219L1211 721M1211 219L709 721" stroke-width="2"/>
+  </g>
+  <g transform="translate(960 470)" fill="none" stroke="#9bbc0f" stroke-width="9">
+    <circle r="190"/>
+    <path d="M0-155L35-35 155 0 35 35 0 155-35 35-155 0-35-35Z" fill="#172315"/>
+    <path d="M0-155L35-35 0 0Z" fill="#9bbc0f" stroke="none"/>
+    <circle r="18" fill="#d6a84b" stroke="none"/>
+  </g>
+  <g fill="#9bbc0f" font-family="monospace" text-anchor="middle">
+    <text x="960" y="850" font-size="64" letter-spacing="16">NORTHSTAR</text>
+    <text x="960" y="900" font-size="20" letter-spacing="8" fill="#8a9b70">OFFLINE FIELD SYSTEM / EST. MMXXVI</text>
+  </g>
+  <g fill="#64764a" font-family="monospace" font-size="15">
+    <text x="64" y="72">NS // FIELD CONSOLE</text>
+    <text x="1856" y="72" text-anchor="end">LOCAL MODE : ACTIVE</text>
+    <text x="64" y="1010">SYSTEM STATUS : STANDBY</text>
+    <text x="1856" y="1010" text-anchor="end">NO UPLINK REQUIRED</text>
+  </g>
+</svg>
