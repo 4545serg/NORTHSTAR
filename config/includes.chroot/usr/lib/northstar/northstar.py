@@ -64,7 +64,7 @@ class Northstar(Gtk.Window):
         self.tabs=Gtk.Notebook(); outer.pack_start(self.tabs,True,True,8)
         self.add_home(); self.add_ai(); self.add_library(); self.add_maps(); self.add_resources()
         self.status=Gtk.Label(label="SYSTEM READY // RESOURCES ARE LOCAL ONLY",xalign=0)
-        self.status.set_border_width(8); outer.pack_end(self.status,False,False,0)
+        self.status.set_margin_top(8); self.status.set_margin_bottom(8); self.status.set_margin_start(12); self.status.set_margin_end(12); outer.pack_end(self.status,False,False,0)
     def page(self,title):
         box=Gtk.Box(orientation=Gtk.Orientation.VERTICAL,spacing=10); box.set_border_width(18)
         self.tabs.append_page(box,Gtk.Label(label=title)); return box
