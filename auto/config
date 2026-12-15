@@ -3,6 +3,7 @@ set -eu
 lb config noauto --ignore-system-defaults \
   --mode debian \
   --distribution trixie \
+  --initsystem systemd \
   --architectures amd64 \
   --binary-images iso-hybrid \
   --debian-installer false \

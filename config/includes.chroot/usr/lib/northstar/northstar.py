@@ -431,5 +431,7 @@ class Northstar(Gtk.Window):
 
 def main():
     w=Northstar(); w.connect("destroy",lambda *_:(w.stop_model(),Gtk.main_quit()))
-    w.show_all(); Gtk.main()
+    w.show_all()
+    if "--smoke-test" in sys.argv: GLib.timeout_add(800,Gtk.main_quit)
+    Gtk.main()
 if __name__=="__main__": main()
