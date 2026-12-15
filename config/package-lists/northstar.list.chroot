@@ -1,4 +1,4 @@
-# Base live system and lightweight graphical desktop
+# Live desktop, hardware and installer
 live-boot
 live-config
 live-config-systemd
@@ -48,3 +48,14 @@ xserver-xorg-input-all
 firmware-linux
 firmware-linux-nonfree
 firmware-misc-nonfree
+# NORTHSTAR application runtime
+python3
+python3-gi
+gir1.2-gtk-3.0
+python3-pil
+python3-yaml
+sqlite3
+poppler-utils
+# Graphical live installer and Debian live configuration
+calamares
+calamares-settings-debian

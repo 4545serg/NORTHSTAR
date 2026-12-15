@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=NORTHSTAR Field Console
+Comment=Offline AI, knowledge, maps and USB resource manager
+Exec=/usr/bin/northstar
+Icon=applications-science
+Terminal=false
+Categories=System;Utility;

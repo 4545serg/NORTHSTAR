@@ -1,37 +1,27 @@
 # NORTHSTAR OS
 
-An offline-first field workstation for x86-64 PCs.
+**Offline-first field workstation for x86-64 PCs.**
 
-**Status: early development foundation.** This repository is not yet a finished operating system and no installable ISO has been validated. The first milestone is a reproducible Debian live image. Installation, offline resource management and applications follow as separately verified milestones.
+NORTHSTAR is a custom Debian 13 live OS with a retro-industrial terminal interface and local-first tools. Models, maps, documents and other resources are added from USB. No cloud account or online service is required for the intended runtime.
 
-## Design rules
-- No cloud accounts, telemetry, analytics, remote APIs or automatic network access.
-- Network connection managers are disabled by default; local loopback remains available.
-- Models, reference libraries, maps and software are imported from local USB media.
-- Missing resources must be shown as unavailable, never simulated.
-- Keep the base usable on older 64-bit hardware; large AI models are optional.
-- Never describe an untested feature as working.
+## Included application components
+- NORTHSTAR Field Console: overview, local AI, knowledge, maps and Resource Bay.
+- Local document library using SQLite full-text search; supports TXT, Markdown, CSV and PDF.
+- USB file import and verified .nsr.zip resource bundles.
+- Local GGUF model selector and llama.cpp server integration on loopback (requires a compatible llama-server executable and model).
+- Raster MBTiles coordinate tile viewer (requires imported MBTiles).
+- Calamares graphical installer package with NORTHSTAR branding/configuration (not yet validated).
 
 ## Build
-On a Debian 13 amd64 host with root privileges and internet access for build dependencies:
+On Debian 13 amd64 with root privileges and internet access for package retrieval:
 
     sudo apt update
     sudo apt install -y live-build
-    git clone https://github.com/4545serg/NORTHSTAR.git
-    cd NORTHSTAR
     sudo bash ./scripts/build-iso.sh
 
-The resulting ISO is written to dist/. The build host needs internet to obtain Debian packages; the resulting NORTHSTAR environment is designed to run offline. The ISO build is not proof of successful hardware boot or installation. Test in a VM with networking disconnected.
+The ISO and checksum are written to dist/. GitHub Actions also builds an artifact. Build-time internet access is required; the target runtime is intended to work offline.
 
-GitHub Actions builds the ISO and uploads it as a workflow artifact when successful.
+## Important status
+This is an active development build, not a finished, verified release. The first CI run exposed an obsolete Debian security suite URL; the repository now configures the Trixie security suite correctly. The next CI build must pass before an ISO can be offered. The installer, AI runtime and maps still require end-to-end validation and local resource data.
 
-## Current milestone
-Milestone 0 — reproducible live-image foundation:
-- [x] Repository structure and build entry point
-- [x] Debian live-build configuration
-- [x] Initial offline defaults and retro theme assets
-- [x] CI workflow for ISO generation
-- [ ] First successful CI ISO build
-- [ ] VM boot test and installer validation
-
-See docs/STATUS.md for verified status and known limitations.
+See docs/STATUS.md, docs/ARCHITECTURE.md and docs/RESOURCE_FORMAT.md.
