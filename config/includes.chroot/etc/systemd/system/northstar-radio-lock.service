@@ -1,0 +1,11 @@
+[Unit]
+Description=Lock all wireless radios for NORTHSTAR offline operation
+After=systemd-udev-settle.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/rfkill block all
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

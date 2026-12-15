@@ -8,10 +8,11 @@ lb config noauto --ignore-system-defaults \
   --debian-installer false \
   --archive-areas "main contrib non-free non-free-firmware" \
   --security false \
+  --bootstrap-options "--include=ca-certificates" \
   --bootappend-live "boot=live components quiet splash username=northstar hostname=northstar" \
   --iso-application "NORTHSTAR OS" \
   --iso-volume "NORTHSTAR_OS" \
   --iso-publisher "NORTHSTAR Project" \
   --memtest none \
-  --firmware-chroot true \
-  --firmware-binary true
+  --firmware-chroot false \
+  --firmware-binary false

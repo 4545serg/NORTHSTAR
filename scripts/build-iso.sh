@@ -25,6 +25,7 @@ export DEBIAN_FRONTEND=noninteractive
 
 lb clean --purge || true
 lb config
+bash "$ROOT/scripts/build-llama.sh"
 lb build
 
 shopt -s nullglob
