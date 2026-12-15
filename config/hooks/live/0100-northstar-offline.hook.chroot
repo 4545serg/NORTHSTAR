@@ -1,0 +1,19 @@
+#!/bin/sh
+set -eu
+
+# Runtime is intentionally offline-first. Mask common network managers and
+# supplicants; localhost remains available. This does not physically disable
+# Wi-Fi radios or guarantee that firmware cannot activate them.
+systemctl mask NetworkManager.service NetworkManager-wait-online.service 2>/dev/null || true
+systemctl mask wpa_supplicant.service wpa_supplicant@.service 2>/dev/null || true
+systemctl mask systemd-networkd.service systemd-networkd-wait-online.service 2>/dev/null || true
+systemctl disable bluetooth.service 2>/dev/null || true
+
+rm -f /etc/xdg/autostart/nm-applet.desktop
+install -d -m 0755 /etc/northstar
+cat > /etc/northstar/system.conf <<'EOF'
+SYSTEM_NAME=NORTHSTAR
+OFFLINE_FIRST=1
+NETWORK_MANAGERS_MASKED=1
+RESOURCE_IMPORT=USB
+EOF
