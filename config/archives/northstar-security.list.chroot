@@ -1,2 +1,2 @@
-# Debian 13 security archive, explicitly using the current trixie-security suite.
-deb https://deb.debian.org/debian-security trixie-security main contrib non-free non-free-firmware
+# External security repositories are intentionally omitted from the first offline image build.
+# Security and application updates will be delivered as signed local USB update bundles.
