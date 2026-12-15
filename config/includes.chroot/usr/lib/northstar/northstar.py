@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-import os, sys, json, sqlite3, hashlib, zipfile, shutil, tempfile, subprocess, urllib.request, urllib.error, math, csv, stat
+import os, sys, json, sqlite3, hashlib, zipfile, shutil, tempfile, subprocess, urllib.request, urllib.error, math, csv, stat, re, threading
 from pathlib import Path
 import gi
 gi.require_version("Gtk", "3.0")
@@ -28,6 +28,7 @@ Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), provider, Gtk
 def db():
     c=sqlite3.connect(DB)
     c.execute("CREATE VIRTUAL TABLE IF NOT EXISTS docs USING fts5(title, path UNINDEXED, body)")
+    c.execute("CREATE TABLE IF NOT EXISTS chat_history (id INTEGER PRIMARY KEY AUTOINCREMENT, role TEXT NOT NULL, content TEXT NOT NULL, created_at TEXT DEFAULT CURRENT_TIMESTAMP)")
     c.commit()
     return c
 
@@ -88,45 +89,88 @@ class Northstar(Gtk.Window):
         row=Gtk.Box(spacing=8); p.pack_start(row,False,False,0)
         self.model=Gtk.ComboBoxText()
         for f in sorted(MODELS.glob("*.gguf")): self.model.append_text(str(f))
-        if self.model.get_model() and len(list(MODELS.glob("*.gguf"))): self.model.set_active(0)
+        if len(list(MODELS.glob("*.gguf"))): self.model.set_active(0)
         row.pack_start(self.model,True,True,0)
         row.pack_start(button("START MODEL",self.start_model),False,False,0)
         row.pack_start(button("STOP",self.stop_model),False,False,0)
+        self.ai_status=Gtk.Label(label="MODEL OFFLINE",xalign=0); p.pack_start(self.ai_status,False,False,0)
         self.ai_log=Gtk.TextView(); self.ai_log.set_editable(False); self.ai_log.set_wrap_mode(Gtk.WrapMode.WORD_CHAR)
         sw=Gtk.ScrolledWindow(); sw.add(self.ai_log); p.pack_start(sw,True,True,0)
         inp=Gtk.Box(spacing=8); self.ai_input=Gtk.Entry(); self.ai_input.set_placeholder_text("Ask your local model…")
+        self.ai_input.set_sensitive(False); self.ai_input.connect("activate",self.ask_ai)
         inp.pack_start(self.ai_input,True,True,0); inp.pack_start(button("SEND",self.ask_ai),False,False,0); p.pack_start(inp,False,False,0)
         self.server=None
-        p.pack_start(Gtk.Label(label="Requires a compatible local llama-server binary and an imported GGUF model. No cloud fallback.",xalign=0,wrap=True),False,False,0)
+        c=db(); rows=c.execute("SELECT role,content FROM chat_history ORDER BY id DESC LIMIT 30").fetchall(); c.close()
+        self.chat_messages=[{"role":r,"content":v} for r,v in reversed(rows)]
+        for item in self.chat_messages: self.ai_write(("YOU: " if item["role"]=="user" else "NORTHSTAR: ")+item["content"])
+        p.pack_start(Gtk.Label(label="History and document retrieval remain on this device. No cloud fallback.",xalign=0,wrap=True),False,False,0)
     def ai_write(self,s):
         b=self.ai_log.get_buffer(); b.insert(b.get_end_iter(),s+"\n\n")
+    def save_chat(self,role,content):
+        c=db(); c.execute("INSERT INTO chat_history(role,content) VALUES(?,?)",(role,content)); c.commit(); c.close()
+    def retrieve_local_context(self,query):
+        tokens=re.findall(r"[A-Za-z0-9_]{2,}",query)[:12]
+        if not tokens: return []
+        match=" OR ".join('"'+t+'"' for t in tokens)
+        try:
+            c=db(); rows=c.execute("SELECT title,path,snippet(docs,2,'[',']','…',20) FROM docs WHERE docs MATCH ? LIMIT 5",(match,)).fetchall(); c.close()
+            return rows
+        except Exception: return []
     def start_model(self,*_):
         model=self.model.get_active_text()
-        if not model or not Path(model).exists(): self.msg("AI: import a .gguf model in RESOURCE BAY first"); return
-        binary=shutil.which("llama-server") or shutil.which("llama.cpp-server")
-        if not binary: self.msg("AI: llama-server binary not installed; add it locally from a trusted USB package"); return
+        if not model or not Path(model).is_file(): self.msg("AI: import a .gguf model in RESOURCE BAY first"); return
+        binary="/usr/local/bin/llama-server"
+        if not Path(binary).is_file(): binary=shutil.which("llama-server")
+        if not binary: self.ai_status.set_text("FAILED // SERVER MISSING"); self.msg("llama-server is missing"); return
         self.stop_model()
         try:
-            self.server=subprocess.Popen([binary,"-m",model,"--host","127.0.0.1","--port","8080","-c","4096"],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
-            self.msg("AI: local model server starting on loopback")
-        except Exception as e: self.msg("AI start failed: "+str(e))
+            self.ai_status.set_text("STARTING LOCAL MODEL…"); self.ai_input.set_sensitive(False)
+            threads=max(1,min(8,os.cpu_count() or 2))
+            self.server=subprocess.Popen([binary,"-m",model,"--host","127.0.0.1","--port","8080","--ctx-size","4096","--threads",str(threads)],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+            GLib.timeout_add(1000,self.check_ai_server)
+        except Exception as e: self.ai_status.set_text("FAILED"); self.msg("AI start failed: "+str(e))
+    def check_ai_server(self):
+        if not self.server or self.server.poll() is not None:
+            self.ai_status.set_text("FAILED // PROCESS EXITED"); self.ai_input.set_sensitive(False); return False
+        try:
+            with urllib.request.urlopen("http://127.0.0.1:8080/health",timeout=1) as response:
+                if response.status==200:
+                    self.ai_status.set_text("READY // LOOPBACK ONLY"); self.ai_input.set_sensitive(True); return False
+        except Exception: pass
+        return True
     def stop_model(self,*_):
-        if self.server and self.server.poll() is None: self.server.terminate()
+        if getattr(self,"server",None) and self.server.poll() is None:
+            self.server.terminate()
+            try: self.server.wait(timeout=4)
+            except subprocess.TimeoutExpired: self.server.kill()
         self.server=None
+        if hasattr(self,"ai_input"): self.ai_input.set_sensitive(False)
+        if hasattr(self,"ai_status"): self.ai_status.set_text("MODEL OFFLINE")
     def ask_ai(self,*_):
         prompt=self.ai_input.get_text().strip()
-        if not prompt:return
-        self.ai_input.set_text("")
-        self.ai_write("YOU: "+prompt)
+        if not prompt: return
+        if not self.server or self.server.poll() is not None: self.msg("AI: start a local model first"); return
+        self.ai_input.set_text(""); self.ai_input.set_sensitive(False)
+        self.chat_messages.append({"role":"user","content":prompt}); self.save_chat("user",prompt); self.ai_write("YOU: "+prompt)
+        messages=[{"role":"system","content":"You are NORTHSTAR, an offline assistant. Cite filenames when using local excerpts. Never claim internet access."}]
+        excerpts=self.retrieve_local_context(prompt)
+        if excerpts:
+            local="\n\n".join("FILE: "+Path(path).name+"\n"+snippet for title,path,snippet in excerpts)
+            messages.append({"role":"system","content":"Local library keyword search results:\n"+local})
+        messages.extend(self.chat_messages[-12:])
         def work():
             try:
-                payload=json.dumps({"model":"local","messages":[{"role":"user","content":prompt}],"temperature":0.7,"max_tokens":700}).encode()
+                payload=json.dumps({"model":"local","messages":messages,"temperature":0.7,"max_tokens":700}).encode()
                 req=urllib.request.Request("http://127.0.0.1:8080/v1/chat/completions",data=payload,headers={"Content-Type":"application/json"})
-                with urllib.request.urlopen(req,timeout=180) as r: data=json.load(r)
-                answer=data["choices"][0]["message"]["content"]
-                GLib.idle_add(self.ai_write,"NORTHSTAR: "+answer)
-            except Exception as e: GLib.idle_add(self.ai_write,"LOCAL MODEL UNAVAILABLE: "+str(e))
-        import threading; threading.Thread(target=work,daemon=True).start()
+                with urllib.request.urlopen(req,timeout=240) as response: data=json.load(response)
+                GLib.idle_add(self.ai_received,data["choices"][0]["message"]["content"])
+            except Exception as e: GLib.idle_add(self.ai_failed,str(e))
+        threading.Thread(target=work,daemon=True).start()
+    def ai_received(self,answer):
+        self.chat_messages.append({"role":"assistant","content":answer}); self.save_chat("assistant",answer); self.ai_write("NORTHSTAR: "+answer)
+        self.ai_input.set_sensitive(bool(self.server and self.server.poll() is None)); return False
+    def ai_failed(self,error):
+        self.ai_write("LOCAL MODEL ERROR: "+error); self.ai_input.set_sensitive(bool(self.server and self.server.poll() is None)); return False
     def add_library(self):
         p=self.page("KNOWLEDGE")
         row=Gtk.Box(spacing=8); self.search=Gtk.Entry(); self.search.set_placeholder_text("Search indexed offline documents…")
@@ -151,7 +195,7 @@ class Northstar(Gtk.Window):
         dlg.add_buttons("Cancel",Gtk.ResponseType.CANCEL,"Open",Gtk.ResponseType.OK)
         if dlg.run()==Gtk.ResponseType.OK:
             path=dlg.get_filename()
-            try: subprocess.Popen(["kiwix",path],start_new_session=True)
+            try: subprocess.Popen(["kiwix-desktop",path],start_new_session=True)
             except Exception as e: self.msg("Kiwix could not open archive: "+str(e))
         dlg.destroy()
     def search_docs(self,*_):
