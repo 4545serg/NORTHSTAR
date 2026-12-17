@@ -15,15 +15,14 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-24.04
-    container: debian:trixie
     timeout-minutes: 180
     steps:
       - name: Check out source
         uses: actions/checkout@v4
-      - name: Install live-build
+      - name: Install live-build and build dependencies
         run: |
-          apt-get update
-          apt-get install -y live-build xorriso squashfs-tools cmake build-essential git xvfb nftables python3-gi gir1.2-gtk-3.0 python3-yaml ca-certificates
+          sudo apt-get update
+          sudo apt-get install -y live-build xorriso squashfs-tools cmake build-essential git xvfb nftables python3-gi gir1.2-gtk-3.0 python3-yaml ca-certificates
           lb --version
       - name: Validate NORTHSTAR application syntax
         run: |
@@ -31,8 +30,6 @@ jobs:
           bash -n scripts/build-iso.sh
           bash -n scripts/build-llama.sh
           sh -n auto/config
-          # Static policy assertions: nft -c attempts kernel netlink operations
-          # and fails on hosted runners without CAP_NET_ADMIN, even for valid rules.
           grep -q '^table inet northstar_filter {' config/includes.chroot/etc/nftables.conf
           grep -q 'iifname "lo" accept' config/includes.chroot/etc/nftables.conf
           grep -q 'oifname "lo" accept' config/includes.chroot/etc/nftables.conf
@@ -40,7 +37,7 @@ jobs:
           mkdir -p /tmp/northstar-smoke-home /tmp/northstar-smoke-data
           xvfb-run -a env HOME=/tmp/northstar-smoke-home XDG_DATA_HOME=/tmp/northstar-smoke-data /usr/bin/python3 config/includes.chroot/usr/lib/northstar/northstar.py --smoke-test
       - name: Build live ISO
-        run: bash ./scripts/build-iso.sh
+        run: sudo bash ./scripts/build-iso.sh
       - name: Upload ISO and checksums
         uses: actions/upload-artifact@v4
         with:
