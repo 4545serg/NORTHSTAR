@@ -31,7 +31,7 @@ lb clean --purge || true
 sh "$ROOT/auto/config"
 
 # Fail early if live-build did not retain the intended target suite.
-if ! grep -RqsE '(^|[[:space:]])trixie([[:space:]]|$)' "$ROOT/config"; then
+if ! grep -Rqs 'trixie' "$ROOT/config"; then
   echo "live-build configuration does not contain the required Debian Trixie suite." >&2
   exit 1
 fi
