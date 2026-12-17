@@ -22,6 +22,9 @@ ristretto
 xfce4-terminal
 rfkill
 nftables
+# BIOS optical/USB bootloader files required by live-build
+isolinux
+syslinux-common
 udisks2
 gvfs
 gvfs-backends
