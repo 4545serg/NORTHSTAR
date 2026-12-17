@@ -24,7 +24,18 @@ rm -f "$ROOT/dist/"*.iso "$ROOT/dist/"*.sha256
 export DEBIAN_FRONTEND=noninteractive
 
 lb clean --purge || true
-lb config
+
+# Apply the project's pinned Debian Trixie configuration explicitly.
+# A plain "lb config" can inherit host defaults (Ubuntu's obsolete "precise"
+# suite on GitHub runners), silently building against the wrong distribution.
+sh "$ROOT/auto/config"
+
+# Fail early if live-build did not retain the intended target suite.
+if ! grep -RqsE '(^|[[:space:]])trixie([[:space:]]|$)' "$ROOT/config"; then
+  echo "live-build configuration does not contain the required Debian Trixie suite." >&2
+  exit 1
+fi
+
 bash "$ROOT/scripts/build-llama.sh"
 lb build
 
