@@ -38,6 +38,8 @@ jobs:
           test -x config/hooks/live/0100-northstar-offline.hook.chroot
           test -f config/includes.chroot/etc/calamares/settings.conf
           grep -Fq 'branding: debian' config/includes.chroot/etc/calamares/settings.conf
+          grep -Fq 'trixie-security main contrib non-free non-free-firmware' config/archives/northstar-security.list.chroot
+          ! grep -Fq -- '--security true' auto/config
           ! grep -Fq 'networkcfg' config/includes.chroot/etc/calamares/settings.conf
           grep -Fq 'sources-media' config/includes.chroot/etc/calamares/settings.conf
           grep -Fq 'packages' config/includes.chroot/etc/calamares/settings.conf
