@@ -47,6 +47,17 @@ if (( ${#images[@]} == 0 )); then
 fi
 
 for image in "${images[@]}"; do
+  report="$(xorriso -indev "$image" -report_el_torito as_mkisofs 2>&1)"
+  if ! grep -q "isolinux/isolinux.bin" <<<"$report"; then
+    echo "ISO is missing its legacy BIOS ISOLINUX boot entry: $image" >&2
+    printf '%s\\n' "$report" >&2
+    exit 1
+  fi
+  if ! grep -Eq "efi_path=.*efi.img|/boot/grub/efi.img" <<<"$report"; then
+    echo "ISO is missing its UEFI GRUB boot image: $image" >&2
+    printf '%s\\n' "$report" >&2
+    exit 1
+  fi
   mv -- "$image" "$ROOT/dist/"
 done
 
