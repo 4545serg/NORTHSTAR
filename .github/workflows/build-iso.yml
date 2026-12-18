@@ -22,7 +22,7 @@ jobs:
       - name: Install live-build and build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y live-build xorriso squashfs-tools cmake build-essential git xvfb nftables python3-gi gir1.2-gtk-3.0 python3-yaml ca-certificates
+          sudo apt-get install -y live-build xorriso squashfs-tools isolinux syslinux-common cmake build-essential git xvfb nftables python3-gi gir1.2-gtk-3.0 python3-yaml ca-certificates
           lb --version
       - name: Validate NORTHSTAR application syntax
         run: |
