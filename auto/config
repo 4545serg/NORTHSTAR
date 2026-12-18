@@ -8,7 +8,7 @@ lb config noauto --ignore-system-defaults \
   --binary-images iso-hybrid \
   --debian-installer false \
   --archive-areas "main contrib non-free non-free-firmware" \
-  --security true \
+  --security false \
   --apt-recommends false \
   --bootappend-live "boot=live components quiet splash username=northstar hostname=northstar" \
   --iso-application "NORTHSTAR OS" \
