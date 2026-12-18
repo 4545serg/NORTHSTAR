@@ -55,6 +55,9 @@ systemctl enable northstar-radio-lock.service 2>/dev/null || true
 # script supplies a project-local ISOLINUX template with these exact paths.
 test -f /usr/lib/ISOLINUX/isolinux.bin
 test -f /usr/lib/syslinux/modules/bios/vesamenu.c32
+for module in ldlinux.c32 libcom32.c32 libgpl.c32 libmenu.c32 libutil.c32 hdt.c32; do
+  test -f "/usr/lib/syslinux/modules/bios/$module"
+done
 
 # Fail the image build early if the installer or branded desktop is incomplete.
 test -x /usr/bin/calamares
