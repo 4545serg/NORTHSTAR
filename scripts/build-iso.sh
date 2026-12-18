@@ -44,7 +44,7 @@ install -d -m 0755 "$(dirname "$BOOTLOADER_TARGET")"
 cp -a "$BOOTLOADER_SOURCE" "$BOOTLOADER_TARGET"
 ln -sfn /usr/lib/ISOLINUX/isolinux.bin "$BOOTLOADER_TARGET/isolinux.bin"
 for module in vesamenu.c32 ldlinux.c32 libcom32.c32 libgpl.c32 libmenu.c32 libutil.c32 hdt.c32; do
-  if [[ -e "$BOOTLOADER_SOURCE/$module" ]]; then
+  if [[ -e "$BOOTLOADER_SOURCE/$module" || -L "$BOOTLOADER_SOURCE/$module" ]]; then
     ln -sfn "/usr/lib/syslinux/modules/bios/$module" "$BOOTLOADER_TARGET/$module"
   fi
 done
