@@ -254,7 +254,7 @@ class Northstar(Gtk.Window):
             cx=int((lon+180.0)/360.0*n)
             cy=int((1.0-math.asinh(math.tan(math.radians(lat)))/math.pi)/2.0*n)
             mosaic=GdkPixbuf.Pixbuf.new(GdkPixbuf.Colorspace.RGB,False,8,768,768); mosaic.fill(0x10140fff)
-            conn=sqlite3.connect("file:"+str(Path(path).resolve())+"?mode=ro",uri=True); count=0
+            conn=sqlite3.connect(Path(path).resolve().as_uri()+"?mode=ro",uri=True); count=0
             for dy in range(-1,2):
                 sy=cy+dy
                 if sy<0 or sy>=n: continue
@@ -306,7 +306,17 @@ class Northstar(Gtk.Window):
         elif ext in (".txt",".md",".pdf",".csv",".rst",".log"): dest=DOCS/src.name
         else: return False,"unsupported file type"
         if dest.exists(): return False,"already exists"
-        dest.parent.mkdir(parents=True,exist_ok=True); shutil.copy2(src,dest)
+        dest.parent.mkdir(parents=True,exist_ok=True)
+        try:
+            fd,tmp_name=tempfile.mkstemp(prefix=".northstar-import-",dir=dest.parent)
+            os.close(fd); tmp=Path(tmp_name)
+            try:
+                shutil.copy2(src,tmp)
+                os.replace(tmp,dest)
+            finally:
+                if tmp.exists(): tmp.unlink()
+        except Exception as e:
+            return False,"copy failed: "+str(e)
         if dest.suffix.lower() in (".txt",".md",".pdf",".csv",".rst",".log"): add_document(dest)
         return True,str(dest)
     def show_import_errors(self,errors):
@@ -382,6 +392,7 @@ class Northstar(Gtk.Window):
                 if not entries: raise ValueError("Bundle contains no file entries")
                 with tempfile.TemporaryDirectory(dir=DATA) as td:
                     stage=Path(td)
+                    free_at_start=shutil.disk_usage(stage).free
                     seen=set(); total=0
                     for entry in entries:
                         rel=Path(entry["path"])
@@ -390,6 +401,7 @@ class Northstar(Gtk.Window):
                         info=z.getinfo(str(rel)); total+=info.file_size
                         if stat.S_ISLNK(info.external_attr >> 16): raise ValueError("Symbolic links are not allowed in resource bundles")
                         if total > 100*1024*1024*1024: raise ValueError("Bundle exceeds 100 GiB safety limit")
+                        if total > max(0,free_at_start-256*1024*1024): raise ValueError("Bundle is larger than available disk space; keep at least 256 MiB free")
                         target=stage/rel; target.parent.mkdir(parents=True,exist_ok=True)
                         digest=hashlib.sha256()
                         with z.open(info) as src, target.open("wb") as dst:
