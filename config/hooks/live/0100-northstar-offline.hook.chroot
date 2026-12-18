@@ -51,6 +51,15 @@ WantedBy=multi-user.target
 EOF
 systemctl enable northstar-radio-lock.service 2>/dev/null || true
 
+# Debian Trixie's Syslinux files live under /usr/lib, while some live-build
+# versions leave stale relative links under /root/isolinux. Normalize them
+# before the binary stage copies the BIOS bootloader into the hybrid ISO.
+install -d -m 0755 /root/isolinux
+test -f /usr/lib/ISOLINUX/isolinux.bin
+test -f /usr/lib/syslinux/modules/bios/vesamenu.c32
+ln -sfn /usr/lib/ISOLINUX/isolinux.bin /root/isolinux/isolinux.bin
+ln -sfn /usr/lib/syslinux/modules/bios/vesamenu.c32 /root/isolinux/vesamenu.c32
+
 # Fail the image build early if the installer or branded desktop is incomplete.
 test -x /usr/bin/calamares
 test -f /etc/calamares/settings.conf
