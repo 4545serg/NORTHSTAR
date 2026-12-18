@@ -55,7 +55,7 @@ amd64-microcode
 # NORTHSTAR application runtime
 python3
 python3-gi
-gir1.2-gtk-3.0python3-yaml
+gir1.2-gtk-3.0
 sqlite3
 poppler-utils
 # Graphical live installer and Debian live configuration
