@@ -23,7 +23,24 @@ jobs:
       - name: Install live-build and build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y live-build xorriso squashfs-tools cmake build-essential git xvfb python3-gi gir1.2-gtk-3.0 python3-yaml ca-certificates
+          sudo apt-get install -y live-build xorriso squashfs-tools cmake build-essential git xvfb python3-gi gir1.2-gtk-3.0 python3-yaml ca-certificates librsvg2-bin
+          # Ubuntu 24.04 ships rsvg-convert; this live-build/syslinux combination
+          # still invokes the legacy `rsvg` command. Provide a compatible adapter.
+          sudo tee /usr/local/bin/rsvg >/dev/null <<'RSVG'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          args=("$@")
+          if (( ${#args[@]} >= 2 )); then
+            last="${args[${#args[@]}-1]}"
+            if [[ "$last" != -* && "$last" != *.svg ]]; then
+              unset 'args[${#args[@]}-1]'
+              exec rsvg-convert "${args[@]}" -o "$last"
+            fi
+          fi
+          exec rsvg-convert "${args[@]}"
+          RSVG
+          sudo chmod 0755 /usr/local/bin/rsvg
+          rsvg --version
           lb --version
 
       - name: Validate NORTHSTAR application and configuration
