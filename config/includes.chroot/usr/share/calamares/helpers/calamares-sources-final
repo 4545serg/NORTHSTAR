@@ -1,0 +1,18 @@
+#!/bin/sh
+set -eu
+
+# Calamares invokes this after the temporary live-media APT source is removed.
+# The installed NORTHSTAR system must not retain network package repositories.
+CHROOT="$(mount | awk '$3 ~ /\/proc$/ && $3 ~ /calamares/ {sub(/\/proc$/, "", $3); print $3; exit}')"
+if [ -z "$CHROOT" ] || [ ! -d "$CHROOT/etc/apt" ]; then
+  echo "Unable to locate the Calamares target root; refusing to write APT sources." >&2
+  exit 1
+fi
+
+cat > "$CHROOT/etc/apt/sources.list" <<'EOF'
+# NORTHSTAR is an offline operating system.
+# Software updates must be supplied as locally verified USB bundles.
+EOF
+if [ -d "$CHROOT/etc/apt/sources.list.d" ]; then
+  find "$CHROOT/etc/apt/sources.list.d" -maxdepth 1 -type f \( -name '*.list' -o -name '*.sources' \) -delete
+fi
