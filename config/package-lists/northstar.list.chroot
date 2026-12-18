@@ -47,6 +47,7 @@ xserver-xorg
 xserver-xorg-video-all
 xserver-xorg-input-all
 firmware-amd-graphics
+firmware-intel-graphics
 intel-microcode
 amd64-microcode
 # NORTHSTAR application runtime
