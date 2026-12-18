@@ -20,6 +20,8 @@ lightdm-gtk-greeter
 thunar
 mousepad
 ristretto
+parole
+gstreamer1.0-libav
 xfce4-terminal
 rfkill
 nftables
