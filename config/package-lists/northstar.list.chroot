@@ -34,13 +34,9 @@ fonts-liberation
 fonts-noto-core
 papirus-icon-theme
 adwaita-icon-theme
-firefox-esr
 less
 nano
 vim-tiny
-curl
-wget
-ca-certificates
 file
 p7zip-full
 unzip
@@ -49,16 +45,9 @@ xarchiver
 xserver-xorg
 xserver-xorg-video-all
 xserver-xorg-input-all
-firmware-linux
-firmware-iwlwifi
-firmware-realtek
-firmware-atheros
-firmware-brcm80211
 firmware-amd-graphics
 intel-microcode
 amd64-microcode
-firmware-linux-nonfree
-firmware-misc-nonfree
 # NORTHSTAR application runtime
 python3
 python3-gi
