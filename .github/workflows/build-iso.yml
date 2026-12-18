@@ -37,8 +37,13 @@ jobs:
           test -f config/includes.chroot/etc/calamares/settings.conf
           grep -q '^branding: debian$' config/includes.chroot/etc/calamares/settings.conf
           ! grep -q 'networkcfg' config/includes.chroot/etc/calamares/settings.conf
+          grep -q 'sources-media' config/includes.chroot/etc/calamares/settings.conf
+          grep -q 'packages' config/includes.chroot/etc/calamares/settings.conf
+          test -x config/includes.chroot/usr/share/calamares/helpers/calamares-sources-final
+          grep -q 'offline operating system' config/includes.chroot/usr/share/calamares/helpers/calamares-sources-final
           grep -q 'blacklist cfg80211' config/includes.chroot/etc/modprobe.d/northstar-no-wireless.conf
           grep -q 'Exec=/usr/local/bin/northstar' config/includes.chroot/usr/share/applications/northstar.desktop
+          grep -q 'Exec=calamares-install-debian' config/includes.chroot/usr/share/applications/northstar-installer.desktop
           grep -q '^table inet northstar_filter {' config/includes.chroot/etc/nftables.conf
           grep -q 'iifname "lo" accept' config/includes.chroot/etc/nftables.conf
           grep -q 'oifname "lo" accept' config/includes.chroot/etc/nftables.conf
