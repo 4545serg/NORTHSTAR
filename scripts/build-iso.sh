@@ -30,6 +30,25 @@ lb clean --purge || true
 # suite on GitHub runners), silently building against the wrong distribution.
 sh "$ROOT/auto/config"
 
+# Ubuntu's live-build package ships ISOLINUX links aimed at legacy /lib paths.
+# Debian Trixie stores the bootloader and modules under /usr/lib instead.
+# Use a project-local copy so the chroot stage resolves the Trixie paths.
+BOOTLOADER_SOURCE="/usr/share/live/build/bootloaders/isolinux"
+BOOTLOADER_TARGET="$ROOT/config/bootloaders/isolinux"
+if [[ ! -d "$BOOTLOADER_SOURCE" ]]; then
+  echo "live-build ISOLINUX template directory is missing: $BOOTLOADER_SOURCE" >&2
+  exit 1
+fi
+rm -rf "$BOOTLOADER_TARGET"
+install -d -m 0755 "$(dirname "$BOOTLOADER_TARGET")"
+cp -a "$BOOTLOADER_SOURCE" "$BOOTLOADER_TARGET"
+ln -sfn /usr/lib/ISOLINUX/isolinux.bin "$BOOTLOADER_TARGET/isolinux.bin"
+for module in vesamenu.c32 ldlinux.c32 libcom32.c32 libgpl.c32 libmenu.c32 libutil.c32 hdt.c32; do
+  if [[ -e "$BOOTLOADER_SOURCE/$module" ]]; then
+    ln -sfn "/usr/lib/syslinux/modules/bios/$module" "$BOOTLOADER_TARGET/$module"
+  fi
+done
+
 # Fail early if live-build did not retain the intended target suite.
 if ! grep -Rqs 'trixie' "$ROOT/config"; then
   echo "live-build configuration does not contain the required Debian Trixie suite." >&2
