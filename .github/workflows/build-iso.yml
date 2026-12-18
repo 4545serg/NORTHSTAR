@@ -22,7 +22,7 @@ jobs:
       - name: Install live-build and build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y live-build xorriso squashfs-tools isolinux syslinux-common cmake build-essential git xvfb nftables python3-gi gir1.2-gtk-3.0 python3-yaml ca-certificates
+          sudo apt-get install -y live-build xorriso squashfs-tools cmake build-essential git xvfb nftables python3-gi gir1.2-gtk-3.0 python3-yaml ca-certificates
           lb --version
       - name: Validate NORTHSTAR application syntax
         run: |
@@ -30,6 +30,29 @@ jobs:
           bash -n scripts/build-iso.sh
           bash -n scripts/build-llama.sh
           sh -n auto/config
+          test -x config/hooks/live/0100-northstar-offline.hook.chroot
+          test -f config/includes.chroot/etc/calamares/settings.conf
+          grep -q '^branding: debian          grep -q '^table inet northstar_filter {' config/includes.chroot/etc/nftables.conf
+          grep -q 'iifname "lo" accept' config/includes.chroot/etc/nftables.conf
+          grep -q 'oifname "lo" accept' config/includes.chroot/etc/nftables.conf
+          grep -q 'policy drop;' config/includes.chroot/etc/nftables.conf
+          mkdir -p /tmp/northstar-smoke-home /tmp/northstar-smoke-data
+          xvfb-run -a env HOME=/tmp/northstar-smoke-home XDG_DATA_HOME=/tmp/northstar-smoke-data /usr/bin/python3 config/includes.chroot/usr/lib/northstar/northstar.py --smoke-test
+      - name: Build live ISO
+        run: sudo bash ./scripts/build-iso.sh
+      - name: Upload ISO and checksums
+        uses: actions/upload-artifact@v4
+        with:
+          name: northstar-os-amd64-iso
+          path: |
+            dist/*.iso
+            dist/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 14
+ config/includes.chroot/etc/calamares/settings.conf
+          ! grep -q 'networkcfg' config/includes.chroot/etc/calamares/settings.conf
+          grep -q 'blacklist cfg80211' config/includes.chroot/etc/modprobe.d/northstar-no-wireless.conf
+          grep -q 'Exec=/usr/local/bin/northstar' config/includes.chroot/usr/share/applications/northstar.desktop
           grep -q '^table inet northstar_filter {' config/includes.chroot/etc/nftables.conf
           grep -q 'iifname "lo" accept' config/includes.chroot/etc/nftables.conf
           grep -q 'oifname "lo" accept' config/includes.chroot/etc/nftables.conf
