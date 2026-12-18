@@ -11,6 +11,7 @@ console-setup
 dbus-x11
 polkitd
 pkexec
+x11-xserver-utils
 mate-polkit
 xfce4
 xfce4-goodies
