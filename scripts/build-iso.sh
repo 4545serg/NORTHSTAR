@@ -56,6 +56,7 @@ if ! grep -Rqs 'trixie' "$ROOT/config"; then
 fi
 
 bash "$ROOT/scripts/build-llama.sh"
+rm -f "$ROOT"/live-image-*.iso
 lb build
 
 shopt -s nullglob
