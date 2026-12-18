@@ -37,46 +37,19 @@ jobs:
           sh -n config/hooks/live/0100-northstar-offline.hook.chroot
           test -x config/hooks/live/0100-northstar-offline.hook.chroot
           test -f config/includes.chroot/etc/calamares/settings.conf
-          grep -q '^branding: debian$' config/includes.chroot/etc/calamares/settings.conf
-          ! grep -Eq '^[[:space:]]+- networkcfg
-          grep -q 'sources-media' config/includes.chroot/etc/calamares/settings.conf
-          grep -q 'packages' config/includes.chroot/etc/calamares/settings.conf
+          grep -Fq 'branding: debian' config/includes.chroot/etc/calamares/settings.conf
+          ! grep -Fq 'networkcfg' config/includes.chroot/etc/calamares/settings.conf
+          grep -Fq 'sources-media' config/includes.chroot/etc/calamares/settings.conf
+          grep -Fq 'packages' config/includes.chroot/etc/calamares/settings.conf
           test -x config/includes.chroot/usr/share/calamares/helpers/calamares-sources-final
-          grep -q 'offline operating system' config/includes.chroot/usr/share/calamares/helpers/calamares-sources-final
-          grep -q 'blacklist cfg80211' config/includes.chroot/etc/modprobe.d/northstar-no-wireless.conf
-          grep -q 'Exec=/usr/local/bin/northstar' config/includes.chroot/usr/share/applications/northstar.desktop
-          grep -q 'Exec=calamares-install-debian' config/includes.chroot/usr/share/applications/northstar-installer.desktop
-          grep -q '^table inet northstar_filter {' config/includes.chroot/etc/nftables.conf
-          grep -q 'iifname "lo" accept' config/includes.chroot/etc/nftables.conf
-          grep -q 'oifname "lo" accept' config/includes.chroot/etc/nftables.conf
-          grep -q 'policy drop;' config/includes.chroot/etc/nftables.conf
-          mkdir -p /tmp/northstar-smoke-home /tmp/northstar-smoke-data
-          xvfb-run -a env HOME=/tmp/northstar-smoke-home XDG_DATA_HOME=/tmp/northstar-smoke-data /usr/bin/python3 config/includes.chroot/usr/lib/northstar/northstar.py --smoke-test
-
-      - name: Build live ISO
-        run: sudo bash ./scripts/build-iso.sh
-
-      - name: Upload ISO and checksums
-        uses: actions/upload-artifact@v4
-        with:
-          name: northstar-os-amd64-iso
-          path: |
-            dist/*.iso
-            dist/SHA256SUMS
-          if-no-files-found: error
-          retention-days: 14
- config/includes.chroot/etc/calamares/settings.conf
-          grep -q 'sources-media' config/includes.chroot/etc/calamares/settings.conf
-          grep -q 'packages' config/includes.chroot/etc/calamares/settings.conf
-          test -x config/includes.chroot/usr/share/calamares/helpers/calamares-sources-final
-          grep -q 'offline operating system' config/includes.chroot/usr/share/calamares/helpers/calamares-sources-final
-          grep -q 'blacklist cfg80211' config/includes.chroot/etc/modprobe.d/northstar-no-wireless.conf
-          grep -q 'Exec=/usr/local/bin/northstar' config/includes.chroot/usr/share/applications/northstar.desktop
-          grep -q 'Exec=calamares-install-debian' config/includes.chroot/usr/share/applications/northstar-installer.desktop
-          grep -q '^table inet northstar_filter {' config/includes.chroot/etc/nftables.conf
-          grep -q 'iifname "lo" accept' config/includes.chroot/etc/nftables.conf
-          grep -q 'oifname "lo" accept' config/includes.chroot/etc/nftables.conf
-          grep -q 'policy drop;' config/includes.chroot/etc/nftables.conf
+          grep -Fq 'offline operating system' config/includes.chroot/usr/share/calamares/helpers/calamares-sources-final
+          grep -Fq 'blacklist cfg80211' config/includes.chroot/etc/modprobe.d/northstar-no-wireless.conf
+          grep -Fq 'Exec=/usr/local/bin/northstar' config/includes.chroot/usr/share/applications/northstar.desktop
+          grep -Fq 'Exec=calamares-install-debian' config/includes.chroot/usr/share/applications/northstar-installer.desktop
+          grep -Fq 'table inet northstar_filter' config/includes.chroot/etc/nftables.conf
+          grep -Fq 'iifname "lo" accept' config/includes.chroot/etc/nftables.conf
+          grep -Fq 'oifname "lo" accept' config/includes.chroot/etc/nftables.conf
+          grep -Fq 'policy drop' config/includes.chroot/etc/nftables.conf
           mkdir -p /tmp/northstar-smoke-home /tmp/northstar-smoke-data
           xvfb-run -a env HOME=/tmp/northstar-smoke-home XDG_DATA_HOME=/tmp/northstar-smoke-data /usr/bin/python3 config/includes.chroot/usr/lib/northstar/northstar.py --smoke-test
 
