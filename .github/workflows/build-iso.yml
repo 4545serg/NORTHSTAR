@@ -23,12 +23,14 @@ jobs:
       - name: Install live-build and build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y live-build xorriso squashfs-tools cmake build-essential git xvfb python3-gi gir1.2-gtk-3.0 ca-certificates
+          sudo apt-get install -y live-build xorriso squashfs-tools cmake build-essential git xvfb python3-gi gir1.2-gtk-3.0 python3-yaml ca-certificates
           lb --version
 
       - name: Validate NORTHSTAR application and configuration
         run: |
           python3 -m py_compile config/includes.chroot/usr/lib/northstar/northstar.py
+          python3 -c 'import yaml; yaml.safe_load(open("config/includes.chroot/etc/calamares/settings.conf"))'
+          python3 -c 'import yaml; yaml.safe_load(open("config/includes.chroot/etc/calamares/branding/debian/branding.desc"))'
           bash -n scripts/build-iso.sh
           bash -n scripts/build-llama.sh
           sh -n auto/config
